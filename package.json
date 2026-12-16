@@ -1,0 +1,22 @@
+{
+  "name": "wpbot",
+  "version": "1.0.0",
+  "description": "WhatsApp AI agent that sorts documents, invoices and attendance into Google Drive and Google Sheets",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/index.js",
+    "google:auth": "node scripts/google-auth.js",
+    "google:setup": "node scripts/setup-drive.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "googleapis": "^144.0.0"
+  }
+}
