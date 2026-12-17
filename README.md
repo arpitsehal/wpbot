@@ -4,7 +4,7 @@ Employees send messages to your company WhatsApp number:
 
 | They send | The bot |
 |---|---|
-| Photo or PDF of an invoice, bill, receipt or UPI payment screenshot | Saves it to **Drive › WhatsApp Bot › Invoices** and adds vendor, amount and date to the **Invoices** tab |
+| Invoice, bill, receipt or UPI payment screenshot, as a **photo, PDF, Word or Excel file** | Saves the file to **Drive › WhatsApp Bot › Invoices**. The AI reads it and adds a row to the **Invoices spreadsheet**: vendor, GSTIN, invoice no., dates, items, subtotal, tax, total, payment method and status, expense category, and the file link |
 | Any other document (ID, contract, letter, report…) | Saves it to **Drive › WhatsApp Bot › Documents** |
 | "check in", "checking out", "on leave today", "WFH" | Adds a row to the **Attendance** tab: name, number, event, date, time |
 | Photo of an attendance sheet or a check-in selfie | Saves it to **Attendance** and logs the row |
@@ -18,7 +18,7 @@ There's no n8n or Zapier. It's a small Node.js server that uses three APIs:
 |---|---|---|
 | Receive and reply to messages | **WhatsApp Cloud API** (Meta, official) | Free for replies to messages that users send you (service conversations) |
 | Read the file and decide the category | **Google Gemini API** (`gemini-2.5-flash`) | Free tier through Google AI Studio, no credit card |
-| Store files and attendance | **Google Drive API + Google Sheets API** | Free |
+| Store files, attendance and invoices (and convert Word/Excel files to text for the AI) | **Google Drive API + Google Sheets API** | Free |
 
 If Gemini is down or you hit the free limit, the bot sorts by keywords instead, so nothing gets lost.
 
@@ -58,8 +58,9 @@ Keep `.env` open in an editor. You'll fill it in as you go. It holds your keys a
 5. Run `npm run google:auth` and open the link it prints. Sign in with the Google account that should own the files, then choose **Advanced › Go to wpbot** and **Continue**.
    When the browser says "Done!", copy the `GOOGLE_REFRESH_TOKEN=...` line **from the terminal** into `.env`.
    - If it says "No refresh token returned", remove the app at https://myaccount.google.com/permissions and run `npm run google:auth` again.
-6. Run `npm run google:setup`. This creates the **WhatsApp Bot** folder (with Documents, Invoices, Attendance and Other inside it) and the spreadsheet.
-   Paste the 5 printed lines into `.env`.
+6. Run `npm run google:setup`. This creates the **WhatsApp Bot** folder (with Documents, Invoices, Attendance and Other inside it), the **Attendance** spreadsheet and the **Invoices** spreadsheet.
+   Paste the 6 printed lines into `.env`.
+   - **Already set up before the Invoices spreadsheet existed?** Run `npm run google:invoices` instead. It only creates the Invoices spreadsheet. Paste the printed `INVOICE_SPREADSHEET_ID=` line into `.env` and restart the bot. Old invoice rows stay in the Invoices tab of your first spreadsheet.
 
 The bot only asks for the `drive.file` permission, so it can only see the folders and the sheet it created. It can't see the rest of your Drive.
 
@@ -113,7 +114,7 @@ Open the WhatsApp use case and find **Configuration › Webhook › Edit**. On o
 ### 5. Test it
 From a phone you added under **Manage recipients**, message the bot's number on WhatsApp:
 - `checking in` adds a row to the Attendance tab, and you get a "Check-in recorded" reply.
-- A photo of a bill goes to the Invoices folder and adds a row to the Invoices tab.
+- A photo, PDF or Word file of a bill goes to the Invoices folder and adds a row to the Invoices spreadsheet. The reply shows the vendor, invoice number, date and total.
 - A PDF goes to the Documents folder.
 
 ---
@@ -121,7 +122,11 @@ From a phone you added under **Manage recipients**, message the bot's number on 
 ## Where your data is
 Everything goes to the Google Drive of the account you signed in with during `npm run google:auth`:
 - **Folders:** [drive.google.com](https://drive.google.com) › **My Drive** › **WhatsApp Bot** › Documents, Invoices, Attendance and Other.
-- **Spreadsheet:** **WhatsApp Bot - Attendance & Invoices**, in the same folder, with the tabs **Attendance**, **Invoices** and **Uploads**.
+- **Attendance spreadsheet:** **WhatsApp Bot - Attendance**, in the same folder, with the tabs **Attendance** and **Uploads** (a log of every file). Older setups call it *WhatsApp Bot - Attendance & Invoices* and also have an Invoices tab.
+- **Invoices spreadsheet:** **WhatsApp Bot - Invoices**, in the same folder.
+  - **Invoices tab:** one row per invoice, with a link to the original file. Rows the AI couldn't read fully (no total, vendor or date, or the AI was unavailable) say *Yes* under **Needs Review** and are highlighted yellow. The WhatsApp reply also asks the sender to check them.
+  - **Summary tab:** invoice count, total amount, and totals by vendor, by expense category and by month. These update on their own.
+  - Files the AI can read: photos (JPG, PNG, WEBP, HEIC), PDFs, and Word, Excel, OpenDocument and RTF files. Drive briefly converts Word and Excel files to text, then deletes the temporary copy.
 - Text check-ins only go to the sheet. The Attendance *folder* only gets photos and files, such as selfies or register photos.
 - To give HR or accounts access, open the folder or sheet and click **Share › Viewer**.
 
