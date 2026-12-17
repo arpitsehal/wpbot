@@ -11,6 +11,7 @@
     "start": "node src/index.js",
     "google:auth": "node scripts/google-auth.js",
     "google:setup": "node scripts/setup-drive.js",
+    "google:invoices": "node scripts/setup-invoices.js",
     "whatsapp:webhook": "node scripts/set-webhook.js",
     "test": "node --test"
   },

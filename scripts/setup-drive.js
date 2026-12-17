@@ -2,6 +2,7 @@
 import { google } from 'googleapis';
 import { config } from '../src/config.js';
 import { oauthClient, TABS } from '../src/google.js';
+import { createInvoiceSpreadsheet } from './invoice-sheet.js';
 
 if (!config.google.refreshToken) {
   console.error('Run "npm run google:auth" first and put GOOGLE_REFRESH_TOKEN in .env.');
@@ -32,10 +33,13 @@ const ids = {
   DRIVE_FOLDER_OTHER: await folder('Other', root),
 };
 
+// Invoices get their own spreadsheet (below); this one keeps Attendance and the Uploads log.
+const tabs = Object.fromEntries(Object.entries(TABS).filter(([tab]) => tab !== 'Invoices'));
+
 const sheet = await sheets.spreadsheets.create({
   requestBody: {
-    properties: { title: 'WhatsApp Bot - Attendance & Invoices', timeZone: config.timezone },
-    sheets: Object.keys(TABS).map((title) => ({
+    properties: { title: 'WhatsApp Bot - Attendance', timeZone: config.timezone },
+    sheets: Object.keys(tabs).map((title) => ({
       properties: { title, gridProperties: { frozenRowCount: 1 } },
     })),
   },
@@ -46,7 +50,7 @@ await sheets.spreadsheets.values.batchUpdate({
   spreadsheetId,
   requestBody: {
     valueInputOption: 'RAW',
-    data: Object.entries(TABS).map(([tab, headers]) => ({ range: `${tab}!A1`, values: [headers] })),
+    data: Object.entries(tabs).map(([tab, headers]) => ({ range: `${tab}!A1`, values: [headers] })),
   },
 });
 
@@ -73,7 +77,11 @@ await drive.files.update({
   fields: 'id',
 });
 
+const invoices = await createInvoiceSpreadsheet({ drive, sheets, parentFolderId: root });
+
 console.log('Created folder "WhatsApp Bot" in your Google Drive. Add these lines to .env:\n');
 for (const [k, v] of Object.entries(ids)) console.log(`${k}=${v}`);
 console.log(`SPREADSHEET_ID=${spreadsheetId}`);
-console.log(`\nSheet: ${sheet.data.spreadsheetUrl}`);
+console.log(`INVOICE_SPREADSHEET_ID=${invoices.spreadsheetId}`);
+console.log(`\nAttendance sheet: ${sheet.data.spreadsheetUrl}`);
+console.log(`Invoices sheet:   ${invoices.url}`);
