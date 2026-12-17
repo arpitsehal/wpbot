@@ -37,6 +37,8 @@ export const config = {
       other: env('DRIVE_FOLDER_OTHER'),
     },
     spreadsheetId: env('SPREADSHEET_ID'),
+    // Separate "WhatsApp Bot - Invoices" spreadsheet. If empty, invoices go to the Invoices tab above.
+    invoiceSpreadsheetId: env('INVOICE_SPREADSHEET_ID'),
   },
 };
 
@@ -62,6 +64,9 @@ export function assertConfig() {
     console.error(`Missing settings in .env: ${missing.join(', ')}`);
     console.error('See README.md for setup steps.');
     process.exit(1);
+  }
+  if (!config.google.invoiceSpreadsheetId) {
+    console.warn('INVOICE_SPREADSHEET_ID is empty: invoices go to the Invoices tab of the main sheet with fewer details. Run "npm run google:invoices" to create the Invoices spreadsheet.');
   }
   if (!config.whatsapp.appSecret) {
     console.warn('WARNING: WHATSAPP_APP_SECRET is empty, so webhook signatures are NOT verified.');
